@@ -1,0 +1,59 @@
+Data Structures:
+1. SOCK_INFO:
+   - Fields: sock_id, IP, port, errorno
+   - Purpose: Stores socket information including the socket identifier, IP address, port, and error number.
+
+2. SharedMemory:
+   - Fields: sockets[N] (array of MTPSocketInfo)
+   - Purpose: Holds information about all MTP sockets including their state and buffer contents.
+
+3. MTPSocketInfo:
+   - Fields: is_allocated, process_id, udp_socket_id, destination_ip, destination_port, send_buffer, receive_buffer, temp_buffer, swnd, rwnd
+   - Purpose: Represents a single MTP socket's information including process ID, UDP socket ID, destination address, send/receive buffers, and window management structures.
+
+4. Message:
+   - Fields: type, seq_num, data, timestamp
+   - Purpose: Represents a message sent or received over an MTP socket including its type (data or ACK), sequence number, content, and the timestamp for retransmission purposes.
+
+5. CircSendBuff/CircRecvBuff:
+   - Fields: buffer[S_CAP or R_CAP], head, tail, count
+   - Purpose: Circular buffers for managing sending and receiving of messages, respectively, including buffer manipulation methods.
+
+6. SendWindow/ReceiveWindow:
+   - Fields: LAR/LFR, LFS/LAF, SWS/RWS
+   - Purpose: Structures for managing the sliding windows for sending and receiving, including tracking of acknowledgment received, last frame sent/received, and window size.
+
+Functions in msocket.c:
+1. m_socket, m_bind, m_sendto, m_recvfrom, m_close:
+   - Purpose: Core socket operations to create, bind, send, and receive data over an MTP socket, and to close the socket.
+
+2. enqueueSendBuffer, dequeueSendBuffer, enqueueRecvBuffer, dequeueRecvBuffer:
+   - Purpose: Manipulate the circular buffers for sending and receiving messages.
+
+3. dropMessage:
+   - Purpose: Randomly decides whether a message should be dropped (to simulate network unreliability).
+
+4. isBufferFull, isBufferEmpty:
+   - Purpose: Check if the send/receive buffers are full or empty.
+
+Functions in initmsocket.c:
+1. process_received_data_message, process_received_ack_message:
+   - Purpose: Handle incoming data and acknowledgment messages by updating socket state and buffer contents accordingly.
+
+2. check_for_retransmissions, check_and_send_new_messages:
+   - Purpose: Check for messages that need retransmission due to timeout and send new messages based on the current send window availability.
+
+3. handle_reception, handle_transmission:
+   - Purpose: Threads for handling reception of incoming messages and transmission of outgoing messages, including timeout and retransmission logic.
+
+4. handle_socket_bind_operations:
+   - Purpose: Main thread function to handle socket creation and binding operations signaled from `m_socket` and `m_bind` functions.
+
+5. garbage_collector_thread:
+   - Purpose: Thread function for cleaning up MTP socket entries in case the corresponding process is terminated without explicitly closing the socket.
+
+6. initialise, cleanup_socket:
+   - Purpose: Initialize the shared memory for socket management and clean up the state of a specific socket.
+
+7. main:
+   - Purpose: Entry point for initializing shared resources, starting handler threads, and cleaning up resources upon termination.
